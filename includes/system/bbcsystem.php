@@ -953,7 +953,7 @@ class bbcsystem
 			}
 		}
 		if (PHP_VERSION_ID < 80000) {
-		    curl_close($ch);
+		    curl_close($init);
 		}
 		if($presist > 0 && !empty($output))
 		{
