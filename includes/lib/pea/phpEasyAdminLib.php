@@ -163,7 +163,11 @@ class phpEasyAdminLib
 		}else{
 			if ($noColumn > $this->columnNumber)
 			{
-				$noColumn = $this->columnNumber%$noColumn;
+				$colDiv = intval($noColumn);
+				if ($colDiv > 0)
+				{
+					$noColumn = $this->columnNumber%$colDiv;
+				}
 			}
 			$this->input->$name->setNoColumn($noColumn);
 		}
