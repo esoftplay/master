@@ -1,8 +1,10 @@
 .DS_Store
-composer.lock
-Thumbs.db
-images/cache/
-images/tmp/
-images/license.txt
 /config.php
-modules/images/vendor/
+**/composer.lock
+composer.lock
+images/cache/
+images/license.txt
+images/tmp/
+Thumbs.db
+**/vendor/
+vendor/
