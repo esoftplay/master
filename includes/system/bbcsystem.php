@@ -1205,7 +1205,7 @@ function bbcsystem_header($mime = 'text/html')
 {
 	if (!headers_sent())
 	{
-		if (_GZIP && substr_count(@$_SERVER['HTTP_ACCEPT_ENCODING'], 'gzip'))
+		if (_GZIP && substr_count($_SERVER['HTTP_ACCEPT_ENCODING']??'', 'gzip'))
 		{
 			if (extension_loaded('zlib') && !ini_get('zlib.output_compression'))
 			{
