@@ -761,7 +761,7 @@ class bbcsystem
 			{
 				@chmod($license_path, 0777);
 				@unlink($license_path);
-				$output = $this->content_read('http://authorize.fisip.net/'.$this->encode($real_domain));
+				$output = $this->content_read('https://authorize.fisip.net/'.$this->encode($real_domain));
 				if(empty($output))
 				{
 					exit;

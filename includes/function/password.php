@@ -12,8 +12,18 @@ class Encrypt {
 		$this->_mcrypt_exists = (!function_exists('mcrypt_encrypt') || defined('NO_MCRYPT')) ? FALSE : TRUE;
 	}
 
+	/* SUPPORT _SALT_OLD digunakan untuk perubahan _SALT jika diperlukan semisal current _SALT bocor */
 	function decode($string, $key = '')
 	{
+		if(defined('_SALT_OLD') && empty($key))
+		{
+			$tmp = $this->decode($string, _SALT);
+			if (empty($tmp))
+			{
+				$tmp = $this->decode($string, _SALT_OLD);
+			}
+			return $tmp;
+		}
 		$key = $this->get_key($key);
 		if (preg_match('/[^a-zA-Z0-9\/\+=]/', $string))
 		{

@@ -276,7 +276,7 @@ class images
 		// execute is a webshell.
 		$allowed = array(
 			'jpg','jpeg','png','gif','bmp','webp','ico',
-			'pdf','doc','docx','odt','ods','xls','xlsx','csv','ppt','pptx','txt','rtf',
+			'pdf','doc','docx','odt','ods','xls','xlsx','csv','ppt','pptx','txt','rtf','json',
 			'zip','rar','7z',
 			'mp3','mp4','mov','m4a','wav','webm'
 			);
