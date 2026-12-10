@@ -149,14 +149,17 @@ class params
 	}
 	function clean_newline($input)
 	{
-		if (is_array($input))
+		if (!empty($input))
 		{
-			foreach ($input as $key => $value)
+			if (is_array($input))
 			{
-				$input[$key] = call_user_func([$this, __METHOD__], $value);
+				foreach ($input as $key => $value)
+				{
+					$input[$key] = call_user_func([$this, __FUNCTION__], $value);
+				}
+			}else{
+				$input = preg_replace("~\r?\n+~s", '\r\n', $input);
 			}
-		}else{
-			$input = preg_replace("~\r?\n+~s", '\r\n', $input);
 		}
 		return $input;
 	}
