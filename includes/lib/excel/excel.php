@@ -1,158 +1,318 @@
 <?php if ( ! defined('_VALID_BBC')) exit('No direct script access allowed');
 
-if (!defined('EXCEL_ROOT'))
-	define('EXCEL_ROOT', dirname(__FILE__) . DIRECTORY_SEPARATOR);
+class excel
+{
+	private $sheetsData = [];
+	private $zipPath = null;
+	private $readSheetNumber = 1;
+	private $startRow = 1;
 
-require_once EXCEL_ROOT.'lib'.DIRECTORY_SEPARATOR.'PHPExcel.php';
-class excel_worksheet extends PHPExcel
-{
-	private $Obj;
-	private $SheetNumber;
-	private $allArray;
-	function __construct($Obj, $SheetNumber)
+	/**
+	 * Membuat data multi-sheet: ['users' => [[...], [...]], 'other' => [[...]]]
+	 */
+	public function create(array $sheetsData)
 	{
-		$this->Obj         = $Obj;
-		$this->SheetNumber = $SheetNumber;
-		$this->allArray    = $this->Obj->getSheet($this->SheetNumber)->toArray(null,true,true,true);
-	}
-	function fetch()
-	{
-		return $this->allArray;
-	}
-	public function row($RowNumber)
-	{
-		if (isset($this->allArray[$RowNumber])) {
-			return $this->allArray[$RowNumber];
-		}else{
-			return array();
-		}
-	}
-}
-class excel_workbook extends excel_worksheet
-{
-	private $Obj;
-	function __construct($FilePath)
-	{
-		try {
-			$this->Obj = PHPExcel_IOFactory::load($FilePath);
-		} catch(Exception $e) {
-			die('Error loading file "'.pathinfo($FilePath,PATHINFO_BASENAME).'": '.$e->getMessage());
-		}
-	}
-	public function sheet($NumberOfSheet = 0)
-	{
-		return new excel_worksheet($this->Obj, --$NumberOfSheet);
-	}
-	public function fetch()
-	{
-		$output = array();
-		$sheets = $this->Obj->getSheetNames();
-		$datas  = $this->Obj->getAllSheets();
-		foreach ($datas as $i => $data) {
-			$output[$sheets[$i]] = $data->toArray(null,true,true,true);
-		}
-		return $output;
-	}
-}
-class excel extends excel_workbook
-{
-	private $doc = null;
-	function __construct() {}
-	function read($FilePath)
-	{
-		return new excel_workbook($FilePath);
-	}
-	function create($data)
-	{
-		if (!empty($data) && is_array($data))
-		{
-			global $_CONFIG;
-			$this->doc = null;
-			$PHPExcel  = new PHPExcel();
-			$PHPExcel->getProperties()->setCreator(@$_CONFIG['site']['url']);
-			$PHPExcel->getProperties()->setLastModifiedBy(@$_CONFIG['site']['url']);
-			$PHPExcel->getProperties()->setTitle(@$_CONFIG['site']['title']);
-			$PHPExcel->getProperties()->setSubject(@$_CONFIG['email']['name']);
-			$PHPExcel->getProperties()->setDescription(@$_CONFIG['site']['desc']);
-			$i = 0;
-			$t = count($data);
-			foreach ($data as $title => $sheet)
-			{
-				$PHPExcel->setActiveSheetIndex($i);
-				$PHPExcel->getActiveSheet()->setTitle($title);
-				$y = 0;
-				foreach ((array)$sheet as $row)
-				{
-					$y+= 1;
-					$x = 0;
-					foreach ((array)$row as $column_value)
-					{
-						if (is_numeric($column_value) && strlen($column_value) >= 15)
-						{
-							$PHPExcel->getActiveSheet()->setCellValueExplicitByColumnAndRow($x, $y, $column_value);
-						}else{
-							$PHPExcel->getActiveSheet()->setCellValueByColumnAndRow($x, $y, $column_value);
-						}
-						$x+=1;
-					}
-				}
-				$i++;
-				if($i < $t)
-					$PHPExcel->createSheet();
-			}
-			$PHPExcel->setActiveSheetIndex(0);
-			$this->doc = $PHPExcel;
-			return $this;
-		}else{
-			die('No data to export');
-		}
+		$this->sheetsData = $sheetsData;
 		return $this;
 	}
-	function download($filename='')
+
+	/**
+	 * Menyimpan file .xlsx asli menggunakan ZipArchive
+	 */
+	public function save($filePath)
+	{
+		if (empty($this->sheetsData)) {
+			throw new RuntimeException('Data kosong. Panggil create() terlebih dahulu.');
+		}
+
+		if (!class_exists('ZipArchive')) {
+			throw new RuntimeException('Ekstensi PHP ZipArchive tidak aktif di server.');
+		}
+
+		$dir = dirname($filePath);
+		if (!is_dir($dir)) {
+			mkdir($dir, 0775, true);
+		}
+
+		$zip = new ZipArchive();
+		if ($zip->open($filePath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+			throw new RuntimeException("Gagal membuat file ZIP: {$filePath}");
+		}
+
+		$sheetNames = [];
+		$index = 1;
+		foreach ($this->sheetsData as $title => $rows) {
+			$cleanTitle = substr(preg_replace('/[\\\\\/\?\*\[\]:]/', '_', (string) $title), 0, 31);
+			$sheetNames[$index] = $cleanTitle !== '' ? $cleanTitle : 'Sheet' . $index;
+			$zip->addFromString("xl/worksheets/sheet{$index}.xml", $this->buildWorksheetXml($rows));
+			$index++;
+		}
+
+		$zip->addFromString('[Content_Types].xml', $this->buildContentTypesXml(count($sheetNames)));
+		$zip->addFromString('_rels/.rels', $this->buildRootRelsXml());
+		$zip->addFromString('xl/workbook.xml', $this->buildWorkbookXml($sheetNames));
+		$zip->addFromString('xl/_rels/workbook.xml.rels', $this->buildWorkbookRelsXml(count($sheetNames)));
+		$zip->addFromString('xl/styles.xml', $this->buildStylesXml());
+
+		return $zip->close();
+	}
+
+	/**
+	 * Download file .xlsx ke browser
+	 */
+	public function download($filename = '')
 	{
 		if (empty($filename)) {
 			$filename = 'Excel-'.date('Y-m-d').'.xlsx';
 		}
-		$is_2007 = preg_match('~\.xlsx$~is', $filename);
-		// // Redirect output to a client’s web browser
-		// if ($is_2007) {
-		// 	header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-		// }else{
-		// 	header('Content-Type: application/vnd.ms-excel');
-		// }
-		header('Content-Disposition: attachment;filename="'.$filename.'"');
-		header('Cache-Control: max-age=0');
-		// If you're serving to IE 9, then the following may be needed
-		header('Cache-Control: max-age=1');
+		if (empty($this->sheetsData)) {
+			throw new RuntimeException('Data kosong. Panggil create() terlebih dahulu.');
+		}
 
-		// If you're serving to IE over SSL, then the following may be needed
-		header ('Expires: Mon, 26 Jul 1997 05:00:00 GMT'); // Date in the past
-		header ('Last-Modified: '.gmdate('D, d M Y H:i:s').' GMT'); // always modified
-		header ('Cache-Control: cache, must-revalidate'); // HTTP/1.1
-		header ('Pragma: public'); // HTTP/1.0
-		if ($is_2007) {
-			$objWriter = PHPExcel_IOFactory::createWriter($this->doc, 'Excel2007');
-		}else{
-			$objWriter = PHPExcel_IOFactory::createWriter($this->doc, 'Excel5');
+		if (strtolower(pathinfo($filename, PATHINFO_EXTENSION)) !== 'xlsx') {
+			$filename .= '.xlsx';
 		}
-		$objWriter->save('php://output');
+
+		$tmpFile = tempnam(sys_get_temp_dir(), 'xlsx_');
+		$this->save($tmpFile);
+
+		if (ob_get_length()) {
+			ob_end_clean();
+		}
+
+		header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+		header('Content-Disposition: attachment; filename="' . basename($filename) . '"');
+		header('Content-Length: ' . filesize($tmpFile));
+		header('Cache-Control: max-age=0');
+
+		readfile($tmpFile);
+		@unlink($tmpFile);
+		exit;
 	}
-	function save($filename='')
+
+	/**
+	 * Membuka file .xlsx untuk dibaca
+	 */
+	public function read($filePath)
 	{
-		if (empty($filename)) {
-			$filename = _ROOT.'images/cache/Excel-'.date('Y-m-d-H-i-s').'.xlsx';
+		if (!file_exists($filePath)) {
+			throw new RuntimeException("File tidak ditemukan: {$filePath}");
 		}
-		$is_2007 = preg_match('~\.xlsx$~is', $filename);
-		if ($is_2007) {
-			$objWriter = PHPExcel_IOFactory::createWriter($this->doc, 'Excel2007');
-		}else{
-			$objWriter = PHPExcel_IOFactory::createWriter($this->doc, 'Excel5');
+
+		$this->zipPath = $filePath;
+		$this->readSheetNumber = 1;
+		$this->startRow = 1;
+		return $this;
+	}
+
+	/**
+	 * Pilih nomor sheet mulai dari 1 (contoh: sheet(2))
+	 */
+	public function sheet($sheetNumber)
+	{
+		$this->readSheetNumber = max(1, (int) $sheetNumber);
+		$this->startRow = 1;
+		return $this;
+	}
+
+	/**
+	 * Tentukan nomor baris awal pembacaan (mulai dari 1)
+	 */
+	public function row($rowNumber)
+	{
+		$this->startRow = max(1, (int) $rowNumber);
+		return $this;
+	}
+
+	/**
+	 * Mengambil data sheet mulai dari $startRow menjadi [baris => ['A' => ..., 'B' => ...]]
+	 */
+	public function fetch()
+	{
+		if (!$this->zipPath) {
+			return [];
 		}
-		$path = dirname($filename);
-		if (!file_exists($path)) {
-			_func('path','create',$path);
+
+		$zip = new ZipArchive();
+		if ($zip->open($this->zipPath) !== true) {
+			throw new RuntimeException("Gagal membuka file: {$this->zipPath}");
 		}
-		$objWriter->save($filename);
+
+		$sharedStrings = [];
+		$sharedXmlStr = $zip->getFromName('xl/sharedStrings.xml');
+		if ($sharedXmlStr !== false) {
+			$sharedXml = simplexml_load_string($sharedXmlStr);
+			if ($sharedXml) {
+				foreach ($sharedXml->si as $si) {
+					if (isset($si->t)) {
+						$sharedStrings[] = (string) $si->t;
+					} else {
+						$text = '';
+						foreach ($si->r as $run) {
+							$text .= (string) $run->t;
+						}
+						$sharedStrings[] = $text;
+					}
+				}
+			}
+		}
+
+		$sheetXmlStr = $zip->getFromName("xl/worksheets/sheet{$this->readSheetNumber}.xml");
+		$zip->close();
+
+		if ($sheetXmlStr === false) {
+			throw new OutOfBoundsException("Sheet ke-{$this->readSheetNumber} tidak ditemukan.");
+		}
+
+		$sheetXml = simplexml_load_string($sheetXmlStr);
+		$result = [];
+
+		$startRow = $this->startRow;
+		$this->startRow = 1;
+
+		if (!$sheetXml || !isset($sheetXml->sheetData->row)) {
+			return $result;
+		}
+
+		foreach ($sheetXml->sheetData->row as $row) {
+			$rowNum = (int) $row['r'];
+
+			if ($rowNum < $startRow) {
+				continue;
+			}
+
+			$rowData = [];
+
+			foreach ($row->c as $cell) {
+				$ref = (string) $cell['r'];
+				$colLetter = preg_replace('/\d+/', '', $ref);
+				$type = (string) $cell['t'];
+
+				$val = isset($cell->v) ? (string) $cell->v : '';
+				if ($type === 's') {
+					$val = isset($sharedStrings[(int) $val]) ? $sharedStrings[(int) $val] : '';
+				} elseif ($type === 'inlineStr' && isset($cell->is->t)) {
+					$val = (string) $cell->is->t;
+				}
+
+				if ($type !== 's' && $type !== 'inlineStr' && is_numeric($val)) {
+					$val = strpos($val, '.') !== false ? (float) $val : (int) $val;
+				}
+
+				$rowData[$colLetter] = $val;
+			}
+
+			$result[$rowNum] = $rowData;
+		}
+
+		return $result;
+	}
+
+	private function colLetter($index)
+	{
+		$index = (int) $index;
+		$letter = '';
+		while ($index > 0) {
+			$mod = ($index - 1) % 26;
+			$letter = chr(65 + $mod) . $letter;
+			$index = (int) (($index - 1) / 26);
+		}
+		return $letter;
+	}
+
+	private function esc($value)
+	{
+		return htmlspecialchars((string) $value, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+	}
+
+	private function buildWorksheetXml(array $rows)
+	{
+		$xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+		$xml .= '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>';
+
+		$r = 1;
+		foreach ($rows as $row) {
+			$xml .= '<row r="' . $r . '">';
+			$c = 1;
+			foreach ($row as $cellVal) {
+				$ref = $this->colLetter($c) . $r;
+				if (is_int($cellVal) || is_float($cellVal) || (is_string($cellVal) && preg_match('/^-?\d+(\.\d+)?$/', $cellVal))) {
+					$xml .= '<c r="' . $ref . '"><v>' . $this->esc($cellVal) . '</v></c>';
+				} else {
+					$xml .= '<c r="' . $ref . '" t="inlineStr"><is><t>' . $this->esc($cellVal) . '</t></is></c>';
+				}
+				$c++;
+			}
+			$xml .= '</row>';
+			$r++;
+		}
+
+		$xml .= '</sheetData></worksheet>';
+		return $xml;
+	}
+
+	private function buildContentTypesXml($sheetCount)
+	{
+		$overrides = '';
+		for ($i = 1; $i <= $sheetCount; $i++) {
+			$overrides .= '<Override PartName="/xl/worksheets/sheet' . $i . '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';
+		}
+
+		return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+			. '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+			. '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+			. '<Default Extension="xml" ContentType="application/xml"/>'
+			. '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+			. '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+			. $overrides
+			. '</Types>';
+	}
+
+	private function buildRootRelsXml()
+	{
+		return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+			. '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+			. '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+			. '</Relationships>';
+	}
+
+	private function buildWorkbookXml(array $sheetNames)
+	{
+		$sheetsXml = '';
+		foreach ($sheetNames as $i => $name) {
+			$sheetsXml .= '<sheet name="' . $this->esc($name) . '" sheetId="' . $i . '" r:id="rId' . $i . '"/>';
+		}
+
+		return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+			. '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+			. '<sheets>' . $sheetsXml . '</sheets>'
+			. '</workbook>';
+	}
+
+	private function buildWorkbookRelsXml($sheetCount)
+	{
+		$rels = '';
+		for ($i = 1; $i <= $sheetCount; $i++) {
+			$rels .= '<Relationship Id="rId' . $i . '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' . $i . '.xml"/>';
+		}
+		$stylesId = $sheetCount + 1;
+		$rels .= '<Relationship Id="rId' . $stylesId . '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>';
+
+		return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+			. '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+			. $rels
+			. '</Relationships>';
+	}
+
+	private function buildStylesXml()
+	{
+		return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+			. '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+			. '<fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts>'
+			. '<fills count="1"><fill><patternFill patternType="none"/></fill></fills>'
+			. '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
+			. '<cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellXfs>'
+			. '</styleSheet>';
 	}
 }
 
