@@ -86,9 +86,16 @@ if (isset($_seo['URI']) && _ADMIN=='')
 		}
 		$_seo['URI'] = implode('/', $r);
 		/* POST SECURITY */
-		if (!empty($_SERVER['HTTP_MASTERKEY']))
+		if (empty($user_id))
 		{
-			if(_class('crypt')->decode($_SERVER['HTTP_MASTERKEY']) == _URL.substr($Bbc->uri, strlen(_URI)))
+			$can_check = !empty($Bbc->token_access) || user_device_config();
+			if ($can_check && ($user_id = user_device_setting()))
+			{
+				$Bbc->valid_access = true;
+			}
+		} else {
+			$user_id = intval($user_id);
+			if (!empty($user_id))
 			{
 				$Bbc->valid_access = true;
 			}

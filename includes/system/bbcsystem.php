@@ -1166,26 +1166,32 @@ class bbcsystem
 				$redirect	= preg_replace($regex, $replacer, $redirect);
 				$_SESSION[_URI.'auth_login']['redirect'] = $redirect;
 			}
-			$key = 'O3Lu21f6waHAgQFplny0EVTt4Ykcbm7CjrPDJ98qIBSUGz5xMiNXvdhReZsoW+K/';
 			$txt = @$_GET['authcode'];
 			$sec = $this->curl($url_auth.'validate', ['txt' => md5($txt)]);
 			if ($sec > 1)
 			{
-				$str  = urldecode(preg_replace('~0([2-4][A-F])~s','%\1',$txt));
-				$str  = @gzinflate(base64_decode(strtr($str, $key, strrev($key))));
-				$str  = @gzinflate(base64_decode(strtr($str, strrev($key), $key)));
-				$out  = '';
-				$len  = strlen($str);
-
-				for($i=0;$i < $len;$i++)
+				if (strpos($txt, '%') !== false)
 				{
-					if($i%2)
-					{
-						$out .= substr($str, $i, 1);
-					}
+					$txt = urldecode($txt);
 				}
-				$out = json_decode(strtr($out, $key, strrev($key)),1);
-				$_SESSION[_URI.'auth_login'] = array();
+				$txt       = str_replace(' ', '+', $txt);
+				$base64    = strtr($txt, '-_', '+/');
+				$remainder = strlen($base64) % 4;
+				if ($remainder !== 0)
+				{
+					$base64 .= str_repeat('=', 4 - $remainder);
+				}
+				$combined   = base64_decode($base64, true);
+				$cipher     = 'aes-256-gcm';
+				$ivLen      = openssl_cipher_iv_length($cipher);
+				$tagLen     = 16;
+				$iv         = substr($combined, 0, $ivLen);
+				$tag        = substr($combined, $ivLen, $tagLen);
+				$ciphertext = substr($combined, $ivLen + $tagLen);
+				$rawKey     = hash('sha256', 'O3Lu21f6waHAgQFplny0EVTt4Ykcbm7CjrPDJ98qIBSUGz5xMiNXvdhReZsoW+K/', true);
+				$plaintext  = openssl_decrypt($ciphertext, $cipher, $rawKey, OPENSSL_RAW_DATA, $iv, $tag);
+				$out        = json_decode($plaintext, true);
+ 				$_SESSION[_URI.'auth_login'] = array();
 				unset( $_SESSION[_URI.'auth_login'], $out['authtime']);
 				return $out;
 			}else{
