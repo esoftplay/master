@@ -440,10 +440,10 @@ function user_login($username, $password, $is_admin = 0, $rememberme = 0)
 	{
 		return $output;
 	}
-	$username = addslashes((string)$username);
+	$username = to_string($username);
 	$q        = "SELECT * FROM `bbc_user` WHERE `username`='{$username}'";
 	$dt       = $db->getRow($q);
-	if(!empty($dt))
+	if(!empty($dt['id']))
 	{
 		// LOGIN CORRECT
 		if($password == decode($dt['password']))
