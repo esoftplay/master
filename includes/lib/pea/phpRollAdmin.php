@@ -272,7 +272,7 @@ class phpRollAdmin extends phpEasyAdminLib
 			$_GET[$this->formName . '_asc']	= ($_GET[$this->formName . '_asc'] == '0' || $_GET[$this->formName . '_asc'] == '1') ? $_GET[$this->formName . '_asc'] : '1';
 
 			$asc   = ($_GET[$this->formName . '_asc'] == '0') ? 'DESC' : 'ASC';
-			$field = $_GET[$this->formName . '_order'];
+			$field = to_string($_GET[$this->formName . '_order']);
 			foreach ($this->input as $key => $dt)
 			{
 				if (@$dt->name == $this->formName.'_'.$field)
