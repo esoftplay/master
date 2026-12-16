@@ -305,7 +305,7 @@ class FormOrderby extends Form
 		$this->getSqlCondition();
 
 		$idName=$this->getIdName();
-		$id=to_int($_POST[$idName][$i]);
+		$id=to_string($_POST[$idName][$i]);
 		if (isset( $_POST[$this->name][$i]['up']))
 		{
 			$_POST[$this->name][$i]['up'] = to_string($_POST[$this->name][$i]['up']);
