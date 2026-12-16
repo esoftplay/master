@@ -48,11 +48,11 @@ if( !empty($config['rating'])
 	|| !empty($edit_data) )
 {
 	$sys->link_js('detail.js', false);
-	$tbl = $config['rating_vote'] ? 'bbc_content' : '';
-	$tbl_id = $config['rating_vote'] ? $data['id'] : '';
+	$tbl = !empty($config['rating_vote']) ? 'bbc_content' : '';
+	$tbl_id = !empty($config['rating_vote']) ? intval($data['id']) : '';
 	?>
 	<div class="col-md-6 no-both">
-		<?php echo $config['rating'] ? rating($data['rating'], $tbl, $tbl_id) : ''; ?>
+		<?php echo !empty($config['rating']) ? rating($data['rating'], $tbl, $tbl_id) : ''; ?>
 	</div>
 	<div class="col-md-6 no-left text-right">
 		<div class="btn-group">

@@ -12,6 +12,7 @@ if (!empty($_GET['token']))
 		&& !empty($config['expire'])
 		&& $config['expire'] > time())
 	{
+		$config = to_array($config);
 		extract($config);
 		$par_id = !empty($_GET['par_id']) ? intval($_GET['par_id']) : @intval($config['par_id']);
 		$reply  = empty($config['admin']) ? 'reply_on' : 'reply_all';

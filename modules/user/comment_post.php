@@ -5,6 +5,7 @@ $config = array();
 if (!empty($_POST['token']))
 {
 	@list($token, $config) = _class('comment')->decode($_POST['token']);
+	$config                = to_array($config);
 	if (!empty($config['db']))
 	{
 		$db = ${$config['db']};
@@ -14,7 +15,7 @@ if (!empty($_POST['token']))
 $output['id'] = @intval($config['id']);
 if (!empty($config['id']) && !empty($config['expire']) && $config['expire'] > time())
 {
-	$post = $_POST;
+	$post = to_array($_POST);
 	_class('comment')->session();
 	if (empty($post['name']) && !empty($user->name))
 	{
