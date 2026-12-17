@@ -20,8 +20,8 @@ if(content_posted_permission())
 	if(isset($_POST['submit_update']))
 	{
 		$text		= array(
-			'title'		=> $_POST['title'],
-			'intro'		=> $_POST['intro'],
+			'title'		=> to_string($_POST['title']),
+			'intro'		=> to_string($_POST['intro']),
 			'content' => $_POST['content']
 		);
 		if($id > 0)
@@ -50,6 +50,7 @@ if(content_posted_permission())
 				, 'status'	=> $conf['auto'] ? lang('entry approved auto') : lang('entry approved manual')
 				, 'link'		=> $conf['auto'] ? content_link($content_id, $d['text'][$lang_id]['title']) : ''
 				);
+				$param = to_array($param);
 				extract($param);
 				$email = is_email($conf['address']) ? $conf['address'] : config('email', 'address');
 				$sys->mail_send($email, 'entry_post');
