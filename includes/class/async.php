@@ -224,78 +224,80 @@ if (!defined('_VALID_BBC'))
 					$Bbc->no_log = 1;
 					require_once $_AsYnCtAsK['_ROOT'].'config.php';
 					include_once _ROOT.'includes/includes.php';
-					$arguments = $db->getOne("SELECT `arguments` FROM `bbc_async` WHERE `id`=".$_AsYnCtAsK['_ID']);
-					$_AsYnCtAsK['_VAR'] = json_decode(urldecode($arguments), 1);
-					if (!is_array($_AsYnCtAsK['_VAR']))
+					$DtAsync = $db->getRow("SELECT `id`, `arguments` FROM `bbc_async` WHERE `id`=".$_AsYnCtAsK['_ID']);
+					if (!empty($DtAsync['id']))
 					{
-						$_AsYnCtAsK['_VAR'] = array();
-					}
-					try {
-						if (is_array($_AsYnCtAsK['_OBJ']))
+						$_AsYnCtAsK['_VAR'] = json_decode(urldecode($DtAsync['arguments']), 1);
+						if (!is_array($_AsYnCtAsK['_VAR']))
 						{
-							$obj = _class($_AsYnCtAsK['_OBJ'][0]);
-							if ($obj)
+							$_AsYnCtAsK['_VAR'] = array();
+						}
+						try {
+							if (is_array($_AsYnCtAsK['_OBJ']))
 							{
+								$obj = _class($_AsYnCtAsK['_OBJ'][0]);
+								if ($obj)
+								{
+									if (
+										method_exists($obj, $_AsYnCtAsK['_OBJ'][1])
+										&& $_AsYnCtAsK['_OBJ'][0] != 'pdo' # menghindari PDO::query atau PDO::exec
+									)
+									{
+										$_AsYnCtAsK['_OBJ'][0] = $obj;
+										call_user_func_array($_AsYnCtAsK['_OBJ'], $_AsYnCtAsK['_VAR']);
+									}
+								}
+							}else{
+								if (!function_exists($_AsYnCtAsK['_OBJ']))
+								{
+									$r = explode('_', $_AsYnCtAsK['_OBJ']);
+									$O = '';
+									foreach ($r as $o)
+									{
+										if (!empty($O))
+										{
+											$O .= '_';
+										}
+										$O .= $o;
+										_func($O);
+										if (function_exists($_AsYnCtAsK['_OBJ']))
+										{
+											break;
+										}
+									}
+								}
 								if (
-									method_exists($obj, $_AsYnCtAsK['_OBJ'][1])
-									&& $_AsYnCtAsK['_OBJ'][0] != 'pdo' # menghindari PDO::query atau PDO::exec
+									function_exists($_AsYnCtAsK['_OBJ'])
+									&& !in_array($_AsYnCtAsK['_OBJ'], $Bbc_disable_func) # diamankan dari fungsi2 yang tidak diperbolehkan
 								)
 								{
-									$_AsYnCtAsK['_OBJ'][0] = $obj;
 									call_user_func_array($_AsYnCtAsK['_OBJ'], $_AsYnCtAsK['_VAR']);
 								}
 							}
-						}else{
-							if (!function_exists($_AsYnCtAsK['_OBJ']))
-							{
-								$r = explode('_', $_AsYnCtAsK['_OBJ']);
-								$O = '';
-								foreach ($r as $o)
-								{
-									if (!empty($O))
-									{
-										$O .= '_';
-									}
-									$O .= $o;
-									_func($O);
-									if (function_exists($_AsYnCtAsK['_OBJ']))
-									{
-										break;
-									}
-								}
-							}
-							if (
-								function_exists($_AsYnCtAsK['_OBJ'])
-								&& !in_array($_AsYnCtAsK['_OBJ'], $Bbc_disable_func) # diamankan dari fungsi2 yang tidak diperbolehkan
-							)
-							{
-								call_user_func_array($_AsYnCtAsK['_OBJ'], $_AsYnCtAsK['_VAR']);
-							}else{
-							}
-						}
-						// echo $Bbc->debug;
-						$db->Execute("DELETE FROM `bbc_async` WHERE `id`=".$_AsYnCtAsK['_ID']);
-						// $db->Execute("ALTER TABLE `bbc_async` AUTO_INCREMENT=1");
+							// echo $Bbc->debug;
+							$db->Execute("DELETE FROM `bbc_async` WHERE `id`=".$_AsYnCtAsK['_ID']);
+							// $db->Execute("ALTER TABLE `bbc_async` AUTO_INCREMENT=1");
 
-						$Bbc     = null;
-						$sys     = null;
-						$db      = null;
-						$user    = null;
-						$block   = null;
-						$_CONFIG = null;
-						$_LANG   = null;
-						unset($Bbc, $sys, $db, $user, $block, $_CONFIG, $_LANG);
-						$vars = array_keys(get_defined_vars());
-						foreach ($vars as $var)
-						{
-							$$var = null;
-							unset($$var);
+							$Bbc     = null;
+							$sys     = null;
+							$db      = null;
+							$user    = null;
+							$block   = null;
+							$_CONFIG = null;
+							$_LANG   = null;
+							unset($Bbc, $sys, $db, $user, $block, $_CONFIG, $_LANG);
+							$vars = array_keys(get_defined_vars());
+							foreach ($vars as $var)
+							{
+								$$var = null;
+								unset($$var);
+							}
+							unset($vars,$var);
+							gc_collect_cycles();
+							die();
+						} catch (Exception $e) {
+							die('Async: '.  $e->getMessage());
 						}
-						unset($vars,$var);
-						gc_collect_cycles();
-						die();
-					} catch (Exception $e) {
-						die('Async: '.  $e->getMessage());
 					}
 				}
 			}
