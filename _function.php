@@ -279,7 +279,7 @@ function to_string($value='')
 	$out = '';
 	if (isset($value) && is_string($value))
 	{
-		$out = preg_replace('~[\\\\\'\"|\x00\x1a]+~u', '', $value) ?? '';
+		$out = preg_replace('~[\\\\\'\"\`|\x00\x1a]+~u', '', $value) ?? '';
 	}
 	return $out;
 }
