@@ -26,7 +26,11 @@ RUN rm -rf images/cache
 RUN rm -f /usr/bin/edit && \
     mv includes/system/docker/rsub /usr/bin/edit && \
     chmod +x /usr/bin/edit
-RUN composer --working-dir=/var/www/html/master/modules/images install --no-interaction --no-dev --prefer-dist
+RUN if [ -f /var/www/html/master/modules/images/composer.lock ]; then \
+      composer --working-dir=/var/www/html/master/modules/images install --no-interaction --no-dev --prefer-dist; \
+    else \
+      composer --working-dir=/var/www/html/master/modules/images update --no-interaction --no-dev --prefer-dist; \
+    fi
 
 
 # RUN esoftplay async
