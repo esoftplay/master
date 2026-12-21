@@ -7,7 +7,7 @@ switch( $Bbc->mod['task'] )
 	case 'list' : // task alias dari "main"
 		include	'list.php';
 		break;
-	case 'ad';
+	case 'ad':
 		include 'ad.php';
 		break;
 
