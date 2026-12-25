@@ -16,7 +16,7 @@ You can click the header to watch the demo
  docker-compose up -d
  ```
  * create ./config.php as in https://dev.esoftplay.com
- * create database and change salt
+ * create database and change salt (sql-host=sql)
  ```bash
  mysql -u root --password='root' --port 3307 -h 127.0.0.1 -e 'DROP DATABASE IF EXISTS master'
  mysql -u root --password='root' --port 3307 -h 127.0.0.1 -e 'CREATE DATABASE IF NOT EXISTS master'

@@ -10,7 +10,8 @@ COPY includes/system/docker/auto_prepend_file.php /etc/auto_prepend_file.php
 # Build Website
 COPY . /var/www/html/master
 RUN cd /var/www/html/master && git remote set-url origin https://github.com/esoftplay/master.git
-COPY includes/system/docker/sites.conf  /etc/nginx/conf.d/sites.conf
+RUN rm -f /etc/nginx/conf.d/default.conf
+COPY includes/system/docker/sites.conf /etc/nginx/conf.d/default.conf
 COPY includes/system/docker/bashrc  /etc/bash/bashrc
 RUN cat <<'EOF' >> /etc/supervisord.conf
 

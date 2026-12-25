@@ -14,11 +14,10 @@ services:
     command: mysqld --sql_mode="" --default-authentication-plugin=mysql_native_password --character-set-server=utf8 --collation-server=utf8_slovenian_ci --innodb-flush-log-at-trx-commit=0
 
   master:
-    platform: linux/amd64
     build:
       context: ./
       dockerfile: ./includes/system/docker/Dockerfile
-    extra_hosts: # in case you may need to use your own mysql in your local mechine your host would be host.docker.internal
+    extra_hosts: # in case you may need to use your own mysql in your local mechine your host would be host.docker.internal otherwise you should use 'sql' as sql-host
       - "host.docker.internal:host-gateway"
     ports:
       - 81:80
