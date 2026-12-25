@@ -8,15 +8,15 @@ aErr='/opt/async_error.log'
 aFile="$aDir$aTmp"
 
 if [ -x "/usr/bin/php" ]; then
-  aPHP='/usr/bin/php'
+	aPHP='/usr/bin/php'
 else
-  aPHP=$(which php 2>/dev/null)
+	aPHP=$(which php 2>/dev/null)
 fi
 
 # Hentikan skrip dengan pesan error jika biner PHP tidak ditemukan sama sekali
 if [ -z "$aPHP" ] || [ ! -x "$aPHP" ]; then
-  echo "Error: Binary PHP tidak ditemukan di sistem." >&2
-  exit 1
+	echo "Error: Binary PHP tidak ditemukan di sistem." >&2
+	exit 1
 fi
 
 mkdir -p "$aDir"
@@ -29,13 +29,13 @@ chmod 666 "$aErr"
 
 while true
 do
-  if [ -s "$aFile" ]; then
-    cat "$aFile" > "$aCMD" && truncate -s 0 "$aFile"
-    while IFS= read -r line || [ -n "$line" ]; do
-      if [ -n "$line" ]; then
-        "$aPHP" /var/www/html/master/includes/class/async.php "$line" >> "$aErr" 2>&1
-      fi
-    done < "$aCMD"
-  fi
-  sleep 0.5
+	if [ -s "$aFile" ]; then
+		cat "$aFile" > "$aCMD" && truncate -s 0 "$aFile"
+		while IFS= read -r line || [ -n "$line" ]; do
+			if [ -n "$line" ]; then
+				"$aPHP" /var/www/html/master/includes/class/async.php "$line" >> "$aErr" 2>&1
+			fi
+		done < "$aCMD"
+	fi
+	sleep 0.5
 done

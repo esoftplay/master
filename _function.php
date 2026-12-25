@@ -10,7 +10,7 @@ function _func($file)
 		if(file_exists(_ROOT.'modules/'.$path.'/_function.php'))
 		{
 			$f = $files[] = _ROOT.'modules/'.$path.'/_function.php';
-		  include_once $f;
+			include_once $f;
 		}
 		if(is_file(_FUNC.$file))
 		{
@@ -55,12 +55,12 @@ function _class($file)
 		$filename = '';
 		if(file_exists(_ROOT.'modules/'.str_replace('.php', '/_class.php', $file)))
 		{
-		  $filename = _ROOT.'modules/'.str_replace('.php', '/_class.php', $file);
-		  $class .= '_class';
+			$filename = _ROOT.'modules/'.str_replace('.php', '/_class.php', $file);
+			$class .= '_class';
 		}else
 		if(is_file(_CLASS.$file))
 		{
-		  $filename = _CLASS.$file;
+			$filename = _CLASS.$file;
 		}
 		if(!empty($filename))
 		{
@@ -227,13 +227,13 @@ function get_once($name, $times=1, $period='day')
 		}else{
 			$q = $db->sql;
 			$db->Execute("CREATE TABLE IF NOT EXISTS `bbc_once` (
-			  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
-			  `name` varchar(120) DEFAULT NULL,
-			  `times` int(11) DEFAULT '1',
-			  `expired` datetime DEFAULT CURRENT_TIMESTAMP,
-			  `updated` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-			  PRIMARY KEY (`id`),
-			  UNIQUE KEY `name` (`name`)
+				`id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+				`name` varchar(120) DEFAULT NULL,
+				`times` int(11) DEFAULT '1',
+				`expired` datetime DEFAULT CURRENT_TIMESTAMP,
+				`updated` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+				PRIMARY KEY (`id`),
+				UNIQUE KEY `name` (`name`)
 			) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='table untuk menyimpan action sudah dijalankan atau tidak berdasarkan waktu /jam /hari dll'");
 			$i = $db->Execute($q);
 			if (!empty($i) && $i > 0)
@@ -274,12 +274,25 @@ function to_int($value='')
 {
 	return intval($value);
 }
-function to_string($value='')
+function to_string($value = '')
 {
 	$out = '';
 	if (isset($value) && is_string($value))
 	{
-		$out = preg_replace('~[\\\\\'\"\`|\x00\x1a]+~u', '', $value) ?? '';
+		if (function_exists('json_validate'))
+		{
+			if (json_validate($value))
+			{
+				return $value;
+			}
+		}else{
+			json_decode($value);
+			if (json_last_error() === JSON_ERROR_NONE)
+			{
+				return $value;
+			}
+		}
+		$out = preg_replace('~[\\\\\'"\`|\x00\x1a]+~u', '', $value) ?? '';
 	}
 	return $out;
 }
@@ -396,21 +409,21 @@ function money($price = 0, $is_shorten= false)
 	$output = $price;
 	if ($is_shorten)
 	{
-	  $x = round($price);
-	  $x_number_format = number_format($x);
-	  $x_array = explode(',', $x_number_format);
-	  $x_parts = array(lang('k'), lang('m'), lang('b'), lang('t'));
-	  $x_count_parts = count($x_array) - 1;
-	  $output = $x;
-	  if (isset($x_array[0]))
-	  {
-		  $output = $x_array[0];
-	  }
-	  if (isset($x_array[1]))
-	  {
-		  $output .= ((int) $x_array[1][0] !== 0 ? '.' . $x_array[1][0] : '');
-		  $output .= $x_parts[$x_count_parts - 1];
-	  }
+		$x = round($price);
+		$x_number_format = number_format($x);
+		$x_array = explode(',', $x_number_format);
+		$x_parts = array(lang('k'), lang('m'), lang('b'), lang('t'));
+		$x_count_parts = count($x_array) - 1;
+		$output = $x;
+		if (isset($x_array[0]))
+		{
+			$output = $x_array[0];
+		}
+		if (isset($x_array[1]))
+		{
+			$output .= ((int) $x_array[1][0] !== 0 ? '.' . $x_array[1][0] : '');
+			$output .= $x_parts[$x_count_parts - 1];
+		}
 	}else{
 		$output = number_format(floatval($price), 2, '.', ',');
 		$output = preg_replace('~0+$~', '',  $output);
@@ -526,20 +539,20 @@ function unhtmlentities_r($vars)
 }
 function justify_text($txt, $txt2, $spaces, $add = ' ')
 {
-  $i = strlen($txt);
-  $j = strlen($txt2);
-  $out = $txt;
-  $k = $spaces - $i - $j;
-  if($k > 0)
-  {
-    $out .= str_repeat($add, $k);
-  }else{
+	$i = strlen($txt);
+	$j = strlen($txt2);
+	$out = $txt;
+	$k = $spaces - $i - $j;
+	if($k > 0)
+	{
+		$out .= str_repeat($add, $k);
+	}else{
 
-    $x = 4;
-    $y = $spaces - $j - $x;
-    $out = substr($txt, 0, $y);
-    $out .= str_repeat('.', $x - 1).$add;
-  }
-  $out .= $txt2;
-  return $out;
+		$x = 4;
+		$y = $spaces - $j - $x;
+		$out = substr($txt, 0, $y);
+		$out .= str_repeat('.', $x - 1).$add;
+	}
+	$out .= $txt2;
+	return $out;
 }
