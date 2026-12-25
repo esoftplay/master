@@ -1,52 +1,52 @@
 name: Docker Image CI
 
 on:
-	push:
-		branches: [ master ]
-	pull_request:
-		branches: [ master ]
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
 
 jobs:
-	docker:
-		runs-on: ubuntu-24.04
+  docker:
+    runs-on: ubuntu-24.04
 
-		steps:
-			- name: Checkout master
-				uses: actions/checkout@v4
+    steps:
+      - name: Checkout master
+        uses: actions/checkout@v4
 
-			- name: Set up QEMU
-				uses: docker/setup-qemu-action@v3
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
 
-			- name: Set up Docker Buildx
-				uses: docker/setup-buildx-action@v3
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
 
-			- name: Login to DockerHub
-				if: github.event_name == 'push'
-				uses: docker/login-action@v3
-				with:
-					username: ${{ secrets.DOCKERHUB_USERNAME }}
-					password: ${{ secrets.DOCKERHUB_PASSWORD }}
+      - name: Login to DockerHub
+        if: github.event_name == 'push'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_PASSWORD }}
 
-			# Build Master Image
-			- name: Build and push Master
-				uses: docker/build-push-action@v6
-				with:
-					context: .
-					file: ./includes/system/docker/Dockerfile
-					platforms: linux/amd64,linux/arm64
-					push: ${{ github.event_name == 'push' }}
-					tags: esoftplay/master:latest
-					cache-from: type=gha,scope=master
-					cache-to: type=gha,mode=max,scope=master
+      # Build Master Image
+      - name: Build and push Master
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./includes/system/docker/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.event_name == 'push' }}
+          tags: esoftplay/master:latest
+          cache-from: type=gha,scope=master
+          cache-to: type=gha,mode=max,scope=master
 
-			# Build Starter Image
-			- name: Build and push Starter
-				uses: docker/build-push-action@v6
-				with:
-					context: .
-					file: ./includes/system/docker/Dockerfile.start
-					platforms: linux/amd64,linux/arm64
-					push: ${{ github.event_name == 'push' }}
-					tags: esoftplay/start:latest
-					cache-from: type=gha,scope=start
-					cache-to: type=gha,mode=max,scope=start
+      # Build Starter Image
+      - name: Build and push Starter
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./includes/system/docker/Dockerfile.start
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.event_name == 'push' }}
+          tags: esoftplay/start:latest
+          cache-from: type=gha,scope=start
+          cache-to: type=gha,mode=max,scope=start
