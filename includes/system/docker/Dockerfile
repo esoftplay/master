@@ -18,7 +18,14 @@ RUN cat <<'EOF' >> /etc/supervisord.conf
 [program:esoftplay]
 command=/bin/bash -c 'cd /var/www/html/master && git pull'
 autostart=true
+autorestart=false
+startsecs=0
+startretries=0
 priority=15
+stdout_logfile=/dev/stdout
+stdout_logfile_maxbytes=0
+stderr_logfile=/dev/stderr
+stderr_logfile_maxbytes=0
 EOF
 
 # Prepare framework
