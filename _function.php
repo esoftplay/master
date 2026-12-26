@@ -285,14 +285,19 @@ function to_string($value = '')
 			{
 				return $value;
 			}
-		}else{
+		} else {
 			json_decode($value);
 			if (json_last_error() === JSON_ERROR_NONE)
 			{
 				return $value;
 			}
 		}
-		$out = preg_replace('~[\\\\\'"\`|\x00\x1a]+~u', '', $value) ?? '';
+
+		// 1. Hapus karakter berbahaya (null byte \x00 dan Ctrl+Z \x1a)
+		$out = str_replace(["\x00", "\x1a"], '', $value);
+
+		// 2. Pastikan setiap ' atau " hanya didahului tepat 1 backslash (\)
+		$out = preg_replace('~\\\\*(\'|")~u', '\\\\$1', $out) ?? '';
 	}
 	return $out;
 }

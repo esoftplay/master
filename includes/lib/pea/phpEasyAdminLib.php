@@ -650,9 +650,10 @@ class phpEasyAdminLib
 	// clean SQL string
 	function cleanSQL($q)
 	{
-		$o = preg_replace('~\\{2,}(\'|")~s', '\\$1', $q);
-		$o = preg_replace("~([^\\\])('|\")~s", '$1\\\$2', $o);
-		return $o;
+		// $o = preg_replace('~\\{2,}(\'|")~s', '\\$1', $q);
+		// $o = preg_replace("~([^\\\])('|\")~s", '$1\\\$2', $o);
+		// return $o;
+		return to_string($q);
 	}
 
 	//////////////////////////////////////////////////////////////////////////////////////////////

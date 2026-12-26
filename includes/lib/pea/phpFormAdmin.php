@@ -412,7 +412,8 @@ class Form
 			$val	= $_POST[$this->name];
 		else
 			$val	= $_POST[$this->name][$i];
-		return $query = $this->getFieldName()."='". $this->cleanSQL($val) ."', ";
+		$query = $this->getFieldName()."='". $this->cleanSQL($val) ."', ";
+		return $query;
 	}
 
 	function getAddQuery()
@@ -487,13 +488,14 @@ class Form
 	// clean SQL string
 	function cleanSQL($q)
 	{
-		if (empty($q))
-		{
-			return '';
-		}
-		$o = preg_replace('~\\{2,}(\'|")~s', '\\$1', $q);
-		$o = preg_replace("~([^\\\])('|\")~s", '$1\\\$2', $o);
-		return $o;
+		// if (empty($q))
+		// {
+		// 	return '';
+		// }
+		// $o = preg_replace('~\\{2,}(\'|")~s', '\\$1', $q);
+		// $o = preg_replace("~([^\\\])('|\")~s", '$1\\\$2', $o);
+		// return $o;
+		return to_string($q);
 	}
 	function getFieldName()
 	{
